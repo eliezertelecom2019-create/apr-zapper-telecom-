@@ -1,20 +1,12 @@
 from datetime import datetime
 import gspread
-from google.oauth2.service_account import Credentials
 import streamlit as st
 
 st.set_page_config(page_title="APR Supervisor - Zapper", page_icon="🛡️", layout="centered")
 
 @st.cache_resource
 def conectar_planilha():
-    escopos = [
-        "https://googleapis.com/auth/spreadsheets",
-        "https://googleapis.com/auth/drive",
-    ]
-    credenciais = Credentials.from_service_account_info(
-        st.secrets["gcp_service_account"], scopes=escopos
-    )
-    cliente = gspread.authorize(credenciais)
+    cliente = gspread.service_account_from_dict(st.secrets["gcp_service_account"])
     return cliente.open(st.secrets["PLANILHA_NOME"]).worksheet("APR")
 
 st.title("🛡️ Painel do Supervisor - APR")
