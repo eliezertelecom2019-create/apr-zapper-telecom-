@@ -126,22 +126,21 @@ with aba_enviar:
                         st.error(f"Erro ao enviar APR: {e}")
 
 with aba_consultar:
-   with aba_consultar:
     st.subheader("Verificar Status da OS")
     os_busca = st.text_input("Digite o número da sua OS")
     if st.button("🔄 Atualizar Status"):
         try:
             aba_apr = conectar_planilha()
-            registros = aba_apr.get_all_records()
-            encontrados = [r for r in registros if str(r.get("OS", "")).strip() == os_busca.strip()]
+            todas_linhas = aba_apr.get_all_values()
+            encontrados = [
+                linha for linha in todas_linhas[1:]
+                if len(linha) >= 2 and str(linha[1]).strip() == os_busca.strip()
+            ]
             if not encontrados:
                 st.info("Nenhuma APR encontrada para essa OS.")
             else:
-                ultimo = encontrados[-1]
-                status = ultimo.get("STATUS", "")
-                obs_sup = ultimo.get("SUPEVISOR_OBS", "")
-                link_ass = str(ultimo.get("assinatura_supevisor", "")).strip()
-                link_foto = str(ultimo.get("FOTO_URL", "")).strip()
+                ultimo = (encontrados[-1] + [""] * 13)[:13]
+                data_h, os_n, tec_n, loc_n, clima_v, sinal_v, anim_v, alt_v, sub_v, link_foto, status, obs_sup, link_ass = ultimo
 
                 if status == "LIBERADO":
                     st.success(f"✅ **SERVIÇO LIBERADO!** ({obs_sup})")
@@ -150,22 +149,22 @@ with aba_consultar:
 
                     comprovante_html = f"""
                     <html>
-                    <head><meta charset="utf-8"><title>APR - OS {os_busca}</title></head>
+                    <head><meta charset="utf-8"><title>APR - OS {os_n}</title></head>
                     <body style="font-family: Arial, sans-serif; max-width: 650px; margin: 20px auto; padding: 20px; border: 1px solid #ccc;">
                         <h2 style="color: #0b5394; text-align: center;">COMPROVANTE DE APR - ZAPPER TELECOM</h2>
                         <hr>
-                        <p><strong>OS / Chamado:</strong> {ultimo.get('OS', '')}</p>
-                        <p><strong>Data / Hora de Envio:</strong> {ultimo.get('DATA_HORA', '')}</p>
-                        <p><strong>Técnico Responsável:</strong> {ultimo.get('TECNICO', '')}</p>
-                        <p><strong>Local / Endereço:</strong> {ultimo.get('LOCAL', '')}</p>
+                        <p><strong>OS / Chamado:</strong> {os_n}</p>
+                        <p><strong>Data / Hora de Envio:</strong> {data_h}</p>
+                        <p><strong>Técnico Responsável:</strong> {tec_n}</p>
+                        <p><strong>Local / Endereço:</strong> {loc_n}</p>
                         <hr>
                         <h3>Checklist de Segurança</h3>
                         <ul>
-                            <li><strong>Chuva / Ventos / Raios:</strong> {ultimo.get('CLIMA', '')}</li>
-                            <li><strong>Sinalização Viária e Colete:</strong> {ultimo.get('SINALIZACAO', '')}</li>
-                            <li><strong>Inspeção de Animais Peçonhentos:</strong> {ultimo.get('ANIMAIS', '')}</li>
-                            <li><strong>Trabalho em Altura (NR-35/10):</strong> {ultimo.get('ALTURA_NR35', '')}</li>
-                            <li><strong>Caixa Subterrânea (NR-33):</strong> {ultimo.get('SUBTERRANEA_NR33', '')}</li>
+                            <li><strong>Chuva / Ventos / Raios:</strong> {clima_v}</li>
+                            <li><strong>Sinalização Viária e Colete:</strong> {sinal_v}</li>
+                            <li><strong>Inspeção de Animais Peçonhentos:</strong> {anim_v}</li>
+                            <li><strong>Trabalho em Altura (NR-35/10):</strong> {alt_v}</li>
+                            <li><strong>Caixa Subterrânea (NR-33):</strong> {sub_v}</li>
                         </ul>
                         <hr>
                         <h3>Parecer do Supervisor</h3>
@@ -182,7 +181,7 @@ with aba_consultar:
                     st.download_button(
                         label="📥 Baixar Comprovante da APR",
                         data=comprovante_html.encode("utf-8"),
-                        file_name=f"APR_OS_{os_busca.strip()}.html",
+                        file_name=f"APR_OS_{os_n}.html",
                         mime="text/html",
                         use_container_width=True,
                     )
