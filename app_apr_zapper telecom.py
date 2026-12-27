@@ -94,7 +94,7 @@ with aba_enviar:
                     try:
                         link_foto = upload_foto_imgbb(foto.getvalue())
                         aba_apr = conectar_planilha()
-                       data_str = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y %H:%M")
+                        data_str = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y %H:%M")
 
 
                         detalhes_altura = (
