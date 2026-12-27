@@ -17,7 +17,7 @@ def upload_foto_imgbb(foto_bytes):
         "key": st.secrets["IMGBB_API_KEY"],
         "image": base64.b64encode(foto_bytes).decode("utf-8"),
     }
-     resposta = requests.post(url, data=payload, timeout=15)
+    resposta = requests.post(url, data=payload, timeout=15)
     if resposta.status_code == 200:
         return resposta.json()["data"]["url"]
     return "Erro ao enviar foto"
