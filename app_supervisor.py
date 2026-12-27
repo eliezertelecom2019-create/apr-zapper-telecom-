@@ -119,7 +119,7 @@ try:
                         else:
                             with st.spinner("Salvando assinatura e bloqueando OS..."):
                                 link_ass = upload_assinatura_imgbb(canvas_assinatura.image_data)
-                                 hora_decisao = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%H:%M")
+                                hora_decisao = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%H:%M")
 
                                 aba_apr.update_cell(num_linha, 11, "NEGADO")
                                 aba_apr.update_cell(num_linha, 12, f"Negado por {supervisor_nome} às {hora_decisao}. {obs}")
