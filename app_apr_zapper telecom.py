@@ -1,5 +1,7 @@
 import base64
 from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import gspread
 import requests
 import streamlit as st
@@ -92,7 +94,8 @@ with aba_enviar:
                     try:
                         link_foto = upload_foto_imgbb(foto.getvalue())
                         aba_apr = conectar_planilha()
-                        data_str = datetime.now().strftime("%d/%m/%Y %H:%M")
+                       data_str = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%d/%m/%Y %H:%M")
+
 
                         detalhes_altura = (
                             f"Poste: {poste_ok} | Tensão: {tensao_ok} | Cinto/Escada: {cinto_ok}"
