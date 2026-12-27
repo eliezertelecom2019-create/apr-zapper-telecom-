@@ -8,8 +8,8 @@ st.set_page_config(page_title="APR Supervisor - Zapper", page_icon="🛡️", la
 @st.cache_resource
 def conectar_planilha():
     escopos = [
-        "https://googleapis.com",
-        "https://googleapis.com",
+        "https://googleapis.com/auth/spreadsheets",
+        "https://googleapis.com/auth/drive",
     ]
     credenciais = Credentials.from_service_account_info(
         st.secrets["gcp_service_account"], scopes=escopos
@@ -85,4 +85,3 @@ try:
 
 except Exception as e:
     st.error(f"Erro ao carregar planilha: {e}")
-
