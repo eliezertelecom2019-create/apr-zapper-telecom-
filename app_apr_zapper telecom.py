@@ -1,148 +1,146 @@
+import base64
 from datetime import datetime
+import gspread
+import requests
 import streamlit as st
 
-st.set_page_config(page_title="APR Telecom", page_icon="📡", layout="centered")
+st.set_page_config(page_title="APR Técnico - Zapper", page_icon="📡", layout="centered")
 
-st.title("📡 APR Digital - Telecomunicações")
-st.caption("Análise Preliminar de Risco para Instalação e Manutenção de Campo.")
+@st.cache_resource
+def conectar_planilha():
+    cliente = gspread.service_account_from_dict(st.secrets["gcp_service_account"])
+    return cliente.open(st.secrets["PLANILHA_NOME"]).worksheet("APR")
 
-# --- 1. IDENTIFICAÇÃO ---
-st.header("1. Dados da Ordem de Serviço")
-tecnico = st.text_input("Nome do Técnico")
-os_numero = st.text_input("Número da OS / Chamado")
-local = st.text_input("Endereço / Poste / CTO")
+def upload_foto_imgbb(foto_bytes):
+       url = "https://api." + "imgbb.com" + "/1/upload"
 
-# --- 2. CONDIÇÕES GERAIS E CLIMA ---
-st.header("2. Condições Ambientais e Via Pública")
+    payload = {
+        "key": st.secrets["IMGBB_API_KEY"],
+        "image": base64.b64encode(foto_bytes).decode("utf-8"),
+    }
+    resposta = requests.post(url, data=payload, timeout=15)
+    if resposta.status_code == 200:
+        return resposta.json()["data"]["url"]
+    return "Erro ao enviar foto"
 
-clima = st.radio(
-    "Há chuva, ventos fortes ou raios na região?",
-    ["Não", "Sim"],
-    horizontal=True,
-)
-sinalizacao = st.radio(
-    "Via sinalizada com cones/fitas e técnico usando colete refletivo?",
-    ["Sim", "Não"],
-    horizontal=True,
-)
-animais = st.radio(
-    "Foi feita inspeção visual contra insetos/animais peçonhentos (vespas, aranhas)?",
-    ["Sim", "Não"],
-    horizontal=True,
-)
+st.title("📡 APR Digital - Campo (Técnico)")
+st.caption("Zapper Telecom - Preencha antes de iniciar a atividade.")
 
-# --- 3. RISCOS ESPECÍFICOS (PERGUNTAS DINÂMICAS) ---
-st.header("3. Escopo da Atividade")
+aba_enviar, aba_consultar = st.tabs(["📝 Enviar Nova APR", "🔍 Consultar Liberação"])
 
-trabalho_altura = st.checkbox("Haverá subida em poste, escada ou telhado (NR-35)?")
-caixa_subterranea = st.checkbox("Haverá abertura de caixa subterrânea (NR-33)?")
+with aba_enviar:
+    st.header("1. Dados da Ordem de Serviço")
+    tecnico = st.text_input("Nome do Técnico")
+    os_numero = st.text_input("Número da OS / Chamado")
+    local = st.text_input("Endereço / Poste / CTO")
 
-# Variáveis de controle para travas
-poste_ok = "N/A"
-tensao_ok = "N/A"
-cinto_ok = "N/A"
-caixa_ok = "N/A"
+    st.header("2. Condições Ambientais e Via Pública")
+    clima = st.radio("Há chuva, ventos fortes ou raios na região?", ["Não", "Sim"], horizontal=True)
+    sinalizacao = st.radio("Via sinalizada com cones/fitas e técnico usando colete refletivo?", ["Sim", "Não"], horizontal=True)
+    animais = st.radio("Foi feita inspeção visual contra insetos/animais peçonhentos (vespas, aranhas)?", ["Sim", "Não"], horizontal=True)
 
-if trabalho_altura:
-    st.subheader("📋 Checklist de Altura e Rede Aérea")
-    poste_ok = st.radio(
-        "Poste inspecionado (sem podridão, rachaduras ou inclinação)?",
-        ["Sim", "Não"],
-        horizontal=True,
-    )
-    tensao_ok = st.radio(
-        "Realizado teste de ausência de tensão no cabo mensageiro/ferragens (NR-10)?",
-        ["Sim", "Não"],
-        horizontal=True,
-    )
-    cinto_ok = st.radio(
-        "Escada amarrada no topo e cinto paraquedista ancorado?",
-        ["Sim", "Não"],
-        horizontal=True,
-    )
+    st.header("3. Escopo da Atividade")
+    trabalho_altura = st.checkbox("Haverá subida em poste, escada ou telhado (NR-35)?")
+    caixa_subterranea = st.checkbox("Haverá abertura de caixa subterrânea (NR-33)?")
 
-if caixa_subterranea:
-    st.subheader("📋 Checklist de Caixa Subterrânea")
-    caixa_ok = st.radio(
-        "Caixa ventilada, sem acúmulo de água/gases e cabos íntegros?",
-        ["Sim", "Não"],
-        horizontal=True,
-    )
+    poste_ok = tensao_ok = cinto_ok = caixa_ok = "N/A"
 
-# --- 4. EVIDÊNCIA FOTOGRÁFICA ---
-st.header("4. Registro Fotográfico")
-foto = st.camera_input("Tire uma foto do local já sinalizado (opcional/recomendado)")
+    if trabalho_altura:
+        st.subheader("📋 Checklist de Altura e Rede Aérea")
+        poste_ok = st.radio("Poste inspecionado (sem podridão, rachaduras ou inclinação)?", ["Sim", "Não"], horizontal=True)
+        tensao_ok = st.radio("Realizado teste de ausência de tensão no cabo mensageiro/ferragens (NR-10)?", ["Sim", "Não"], horizontal=True)
+        cinto_ok = st.radio("Escada amarrada no topo e cinto paraquedista ancorado?", ["Sim", "Não"], horizontal=True)
 
-# --- LÓGICA DE TRAVAS DE SEGURANÇA ---
-motivos_bloqueio = []
+    if caixa_subterranea:
+        st.subheader("📋 Checklist de Caixa Subterrânea")
+        caixa_ok = st.radio("Caixa ventilada, sem acúmulo de água/gases e cabos íntegros?", ["Sim", "Não"], horizontal=True)
 
-if clima == "Sim":
-    motivos_bloqueio.append("Condição climática adversa (chuva/vento/raios).")
-if sinalizacao == "Não":
-    motivos_bloqueio.append("Falta de sinalização viária ou colete refletivo.")
-if animais == "Não":
-    motivos_bloqueio.append("Inspeção de animais/insetos não realizada.")
-if trabalho_altura:
-    if poste_ok == "Não":
-        motivos_bloqueio.append("Poste condenado ou sem inspeção.")
-    if tensao_ok == "Não":
-        motivos_bloqueio.append("Teste de tensão não realizado (Risco de choque).")
-    if cinto_ok == "Não":
-        motivos_bloqueio.append("Escada não amarrada ou sem cinto de segurança.")
-if caixa_subterranea and caixa_ok == "Não":
-    motivos_bloqueio.append("Caixa subterrânea alagada ou sem condições seguras.")
+    st.header("4. Registro Fotográfico")
+    foto = st.camera_input("Tire uma foto do local já sinalizado e dos EPIs")
 
-st.divider()
+    motivos_bloqueio = []
+    if clima == "Sim":
+        motivos_bloqueio.append("Condição climática adversa (chuva/vento/raios).")
+    if sinalizacao == "Não":
+        motivos_bloqueio.append("Falta de sinalização viária ou colete refletivo.")
+    if animais == "Não":
+        motivos_bloqueio.append("Inspeção de animais/insetos não realizada.")
+    if trabalho_altura:
+        if poste_ok == "Não":
+            motivos_bloqueio.append("Poste condenado ou sem inspeção.")
+        if tensao_ok == "Não":
+            motivos_bloqueio.append("Teste de tensão não realizado (Risco de choque).")
+        if cinto_ok == "Não":
+            motivos_bloqueio.append("Escada não amarrada ou sem cinto de segurança.")
+    if caixa_subterranea and caixa_ok == "Não":
+        motivos_bloqueio.append("Caixa subterrânea alagada ou sem condições seguras.")
 
-# --- 5. LIBERAÇÃO DO SUPERVISOR ---
-st.header("5. Autorização do Supervisor")
+    st.divider()
 
-if motivos_bloqueio:
-    st.error("🚨 **SERVIÇO BLOQUEADO AUTOMATICAMENTE!**")
-    for motivo in motivos_bloqueio:
-        st.write(f"- ❌ {motivo}")
-    st.info("Corrija as pendências acima para habilitar a liberação do supervisor.")
-else:
-    supervisor = st.text_input("Nome do Supervisor")
-    pin = st.text_input("PIN de Autorização", type="password")
-    decisao = st.radio("Parecer Final:", ["LIBERADO", "NEGADO"], horizontal=True)
-
-    if st.button("Finalizar e Salvar APR", use_container_width=True):
-        if not tecnico or not os_numero or not supervisor:
-            st.warning("Preencha o Técnico, a OS e o Supervisor.")
-        elif pin != "1234":
-            st.error("❌ PIN incorreto.")
-        else:
-            agora = datetime.now()
-            data_str = agora.strftime("%d/%m/%Y %H:%M")
-            timestamp = agora.strftime("%Y%m%d_%H%M")
-            
-            # Salvar a foto se o técnico tirou uma
-            status_foto = "Não anexada"
-            if foto is not None:
-                nome_foto = f"FOTO_OS_{os_numero}_{timestamp}.jpg"
-                with open(nome_foto, "wb") as img_file:
-                    img_file.write(foto.getbuffer())
-                status_foto = f"Salva em {nome_foto}"
-
-            # Salvar o relatório TXT
-            nome_arquivo = f"APR_OS_{os_numero}_{timestamp}.txt"
-            with open(nome_arquivo, "w", encoding="utf-8") as f:
-                f.write(f"=== APR TELECOM - STATUS: {decisao} ===\n")
-                f.write(f"Data/Hora: {data_str} | OS: {os_numero}\n")
-                f.write(f"Tecnico: {tecnico} | Supervisor: {supervisor}\n")
-                f.write(f"Local: {local}\n")
-                f.write(f"Evidencia Fotografica: {status_foto}\n\n")
-                f.write("--- CHECKLIST ---\n")
-                f.write(f"Chuva/Vento/Raios: {clima}\n")
-                f.write(f"Sinalizacao e Colete: {sinalizacao}\n")
-                f.write(f"Inspecao Animais/Insetos: {animais}\n")
-                if trabalho_altura:
-                    f.write(f"[ALTURA] Poste OK: {poste_ok} | Teste Tensao: {tensao_ok} | Escada/Cinto: {cinto_ok}\n")
-                if caixa_subterranea:
-                    f.write(f"[SUBTERRANEA] Condicoes OK: {caixa_ok}\n")
-
-            if decisao == "LIBERADO":
-                st.success(f"✅ OS {os_numero} LIBERADA! Arquivo `{nome_arquivo}` gerado.")
+    if motivos_bloqueio:
+        st.error("🚨 **SERVIÇO BLOQUEADO AUTOMATICAMENTE!**")
+        for motivo in motivos_bloqueio:
+            st.write(f"- ❌ {motivo}")
+        st.info("Corrija as pendências acima para enviar a APR ao supervisor.")
+    else:
+        if st.button("📤 Enviar APR para o Supervisor", type="primary", use_container_width=True):
+            if not tecnico or not os_numero or not local:
+                st.warning("Preencha o Técnico, a OS e o Local.")
+            elif foto is None:
+                st.warning("Tire a foto do local sinalizado antes de enviar.")
             else:
-                st.error(f"⛔ OS {os_numero} NEGADA! Registro salvo em `{nome_arquivo}`.")
+                with st.spinner("Enviando foto e dados para o supervisor..."):
+                    try:
+                        link_foto = upload_foto_imgbb(foto.getvalue())
+                        aba_apr = conectar_planilha()
+                        data_str = datetime.now().strftime("%d/%m/%Y %H:%M")
+
+                        detalhes_altura = (
+                            f"Poste: {poste_ok} | Tensão: {tensao_ok} | Cinto/Escada: {cinto_ok}"
+                            if trabalho_altura else "Não se aplica"
+                        )
+                        detalhes_sub = (
+                            f"Caixa OK: {caixa_ok}" if caixa_subterranea else "Não se aplica"
+                        )
+
+                        nova_linha = [
+                            data_str,
+                            os_numero.strip(),
+                            tecnico.strip(),
+                            local.strip(),
+                            clima,
+                            sinalizacao,
+                            animais,
+                            detalhes_altura,
+                            detalhes_sub,
+                            link_foto,
+                            "AGUARDANDO SUPERVISOR",
+                            "",
+                        ]
+                        aba_apr.append_row(nova_linha)
+                        st.success(f"✅ APR da OS **{os_numero}** enviada! Aguarde a liberação na aba 'Consultar Liberação'.")
+                    except Exception as e:
+                        st.error(f"Erro ao enviar APR: {e}")
+
+with aba_consultar:
+    st.subheader("Verificar Status da OS")
+    os_busca = st.text_input("Digite o número da sua OS")
+    if st.button("🔄 Atualizar Status"):
+        try:
+            aba_apr = conectar_planilha()
+            registros = aba_apr.get_all_records()
+            encontrados = [r for r in registros if str(r.get("OS", "")).strip() == os_busca.strip()]
+            if not encontrados:
+                st.info("Nenhuma APR encontrada para essa OS.")
+            else:
+                ultimo = encontrados[-1]
+                status = ultimo.get("STATUS", "")
+                obs_sup = ultimo.get("SUPEVISOR_OBS", "")
+                if status == "LIBERADO":
+                    st.success(f"✅ **SERVIÇO LIBERADO!** ({obs_sup})")
+                elif status == "NEGADO":
+                    st.error(f"⛔ **SERVIÇO NEGADO!** Motivo: {obs_sup}")
+                else:
+                    st.warning("⏳ **AGUARDANDO ANÁLISE DO SUPERVISOR...** Clique em atualizar novamente em instantes.")
+        except Exception as e:
+            st.error(f"Erro ao consultar: {e}")
