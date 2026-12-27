@@ -12,12 +12,12 @@ def conectar_planilha():
     return cliente.open(st.secrets["PLANILHA_NOME"]).worksheet("APR")
 
 def upload_foto_imgbb(foto_bytes):
-     url = "https://api." + "imgbb.com" + "/1/upload"
-     payload = {
+    url = "https://api." + "imgbb.com" + "/1/upload"
+    payload = {
         "key": st.secrets["IMGBB_API_KEY"],
         "image": base64.b64encode(foto_bytes).decode("utf-8"),
     }
-    resposta = requests.post(url, data=payload, timeout=15)
+     resposta = requests.post(url, data=payload, timeout=15)
     if resposta.status_code == 200:
         return resposta.json()["data"]["url"]
     return "Erro ao enviar foto"
