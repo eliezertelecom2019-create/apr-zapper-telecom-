@@ -37,7 +37,7 @@ st.caption("Zapper Telecom - Análise e Liberação Remota de Serviços")
 supervisor_nome = st.text_input("Nome do Supervisor")
 pin = st.text_input("PIN de Acesso", type="password")
 
-if pin != "1234" or not supervisor_nome:
+if pin != "ZapperAPR" or not supervisor_nome:
     st.info("Digite seu nome e o PIN do supervisor para visualizar as APRs pendentes.")
     st.stop()
 
