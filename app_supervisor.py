@@ -1,5 +1,7 @@
 import base64
 from datetime import datetime
+from zoneinfo import ZoneInfo
+
 import io
 import gspread
 from PIL import Image
@@ -102,7 +104,8 @@ try:
                         else:
                             with st.spinner("Salvando assinatura e liberando OS..."):
                                 link_ass = upload_assinatura_imgbb(canvas_assinatura.image_data)
-                                hora_decisao = datetime.now().strftime("%H:%M")
+                                hora_decisao = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%H:%M")
+
                                 aba_apr.update_cell(num_linha, 11, "LIBERADO")
                                 aba_apr.update_cell(num_linha, 12, f"Liberado por {supervisor_nome} às {hora_decisao}. {obs}")
                                 aba_apr.update_cell(num_linha, 13, link_ass)
@@ -116,7 +119,8 @@ try:
                         else:
                             with st.spinner("Salvando assinatura e bloqueando OS..."):
                                 link_ass = upload_assinatura_imgbb(canvas_assinatura.image_data)
-                                hora_decisao = datetime.now().strftime("%H:%M")
+                                 hora_decisao = datetime.now(ZoneInfo("America/Sao_Paulo")).strftime("%H:%M")
+
                                 aba_apr.update_cell(num_linha, 11, "NEGADO")
                                 aba_apr.update_cell(num_linha, 12, f"Negado por {supervisor_nome} às {hora_decisao}. {obs}")
                                 aba_apr.update_cell(num_linha, 13, link_ass)
