@@ -89,6 +89,8 @@ try:
                     height=140,
                     width=320,
                     drawing_mode="freedraw",
+                    return_image_data=True,
+
                     key=f"assinatura_{num_linha}",
                 )
 
