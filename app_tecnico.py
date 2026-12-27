@@ -151,4 +151,3 @@ with aba_consultar:
                     st.warning("⏳ **AGUARDANDO ANÁLISE DO SUPERVISOR...** Clique em atualizar novamente em instantes.")
         except Exception as e:
             st.error(f"Erro ao consultar: {e}")
-
