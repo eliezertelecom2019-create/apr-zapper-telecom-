@@ -126,6 +126,7 @@ with aba_enviar:
                         st.error(f"Erro ao enviar APR: {e}")
 
 with aba_consultar:
+   with aba_consultar:
     st.subheader("Verificar Status da OS")
     os_busca = st.text_input("Digite o número da sua OS")
     if st.button("🔄 Atualizar Status"):
@@ -140,11 +141,52 @@ with aba_consultar:
                 status = ultimo.get("STATUS", "")
                 obs_sup = ultimo.get("SUPEVISOR_OBS", "")
                 link_ass = str(ultimo.get("assinatura_supevisor", "")).strip()
+                link_foto = str(ultimo.get("FOTO_URL", "")).strip()
 
                 if status == "LIBERADO":
                     st.success(f"✅ **SERVIÇO LIBERADO!** ({obs_sup})")
                     if link_ass.startswith("http"):
                         st.image(link_ass, caption="✍️ Assinatura Digital do Supervisor", width=280)
+
+                    comprovante_html = f"""
+                    <html>
+                    <head><meta charset="utf-8"><title>APR - OS {os_busca}</title></head>
+                    <body style="font-family: Arial, sans-serif; max-width: 650px; margin: 20px auto; padding: 20px; border: 1px solid #ccc;">
+                        <h2 style="color: #0b5394; text-align: center;">COMPROVANTE DE APR - ZAPPER TELECOM</h2>
+                        <hr>
+                        <p><strong>OS / Chamado:</strong> {ultimo.get('OS', '')}</p>
+                        <p><strong>Data / Hora de Envio:</strong> {ultimo.get('DATA_HORA', '')}</p>
+                        <p><strong>Técnico Responsável:</strong> {ultimo.get('TECNICO', '')}</p>
+                        <p><strong>Local / Endereço:</strong> {ultimo.get('LOCAL', '')}</p>
+                        <hr>
+                        <h3>Checklist de Segurança</h3>
+                        <ul>
+                            <li><strong>Chuva / Ventos / Raios:</strong> {ultimo.get('CLIMA', '')}</li>
+                            <li><strong>Sinalização Viária e Colete:</strong> {ultimo.get('SINALIZACAO', '')}</li>
+                            <li><strong>Inspeção de Animais Peçonhentos:</strong> {ultimo.get('ANIMAIS', '')}</li>
+                            <li><strong>Trabalho em Altura (NR-35/10):</strong> {ultimo.get('ALTURA_NR35', '')}</li>
+                            <li><strong>Caixa Subterrânea (NR-33):</strong> {ultimo.get('SUBTERRANEA_NR33', '')}</li>
+                        </ul>
+                        <hr>
+                        <h3>Parecer do Supervisor</h3>
+                        <p><strong>Status:</strong> <span style="color: green; font-weight: bold;">{status}</span></p>
+                        <p><strong>Liberação / Observação:</strong> {obs_sup}</p>
+                        <p><strong>Assinatura Digital:</strong></p>
+                        <img src="{link_ass}" style="max-width: 260px; border: 1px solid #eee; padding: 5px;">
+                        <p><strong>Registro Fotográfico do Local:</strong></p>
+                        <img src="{link_foto}" style="max-width: 100%; border: 1px solid #eee; padding: 5px;">
+                    </body>
+                    </html>
+                    """
+
+                    st.download_button(
+                        label="📥 Baixar Comprovante da APR",
+                        data=comprovante_html.encode("utf-8"),
+                        file_name=f"APR_OS_{os_busca.strip()}.html",
+                        mime="text/html",
+                        use_container_width=True,
+                    )
+
                 elif status == "NEGADO":
                     st.error(f"⛔ **SERVIÇO NEGADO!** Motivo: {obs_sup}")
                     if link_ass.startswith("http"):
