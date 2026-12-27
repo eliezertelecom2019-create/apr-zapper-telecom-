@@ -13,7 +13,7 @@ def conectar_planilha():
 
 def upload_foto_imgbb(foto_bytes):
        url = "https://api." + "imgbb.com" + "/1/upload"
-    payload = {
+     payload = {
         "key": st.secrets["IMGBB_API_KEY"],
         "image": base64.b64encode(foto_bytes).decode("utf-8"),
     }
