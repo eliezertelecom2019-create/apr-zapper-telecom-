@@ -4,3 +4,5 @@ google-auth
 requests
 streamlit-drawable-canvas
 pillow
+fpdf2
+
